@@ -1,0 +1,55 @@
+# --- Python / Django ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+pip-wheel-metadata/
+
+# Virtualenvs
+.venv/
+venv/
+env/
+
+# Django runtime / local artifacts
+*.sqlite3
+media/
+config/staticfiles/
+staticfiles/
+# иногда встречается опечатка
+mdeia/
+
+# Logs / runfiles
+*.log
+logs/
+celerybeat-schedule*
+celerybeat.pid
+
+# Env / secrets
+.env
+.env.*
+*.env
+
+# Tests / coverage / typing
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Node (если вдруг есть фронт-папки)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
