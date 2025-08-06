@@ -1,0 +1,1 @@
+# Services для catalog приложения 

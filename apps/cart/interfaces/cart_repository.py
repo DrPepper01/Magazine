@@ -1,0 +1,23 @@
+from typing import Protocol, List
+
+__all__ = ["ICartRepository"]
+
+
+class ICartRepository(Protocol):
+    # Cart
+    def get_or_create_cart(self, *, user_id: int | None, session_key: str | None) -> "Cart": ...
+
+    def get_cart(self, cart_id: int) -> "Cart": ...
+
+    # CartItem
+    def add_item(self, cart: "Cart", product_id: int, quantity: int) -> "CartItem": ...
+
+    def list_items(self, cart: "Cart") -> List["CartItem"]: ...
+
+    def remove_item(self, cart: "Cart", product_id: int) -> None: ...
+
+    # Atomic quantity update
+    def update_item_quantity(self, cart: "Cart", product_id: int, new_quantity: int) -> "CartItem": ...
+
+    # Снимок данных для слоя сервисов (без прямого доступа к ORM)
+    def fetch_items_snapshot(self, cart: "Cart") -> List[dict]: ... 
