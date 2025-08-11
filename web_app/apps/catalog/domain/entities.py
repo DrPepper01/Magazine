@@ -26,6 +26,11 @@ class Category:
     position: int
     icon_url: Optional[str]
     id: Optional[CategoryId] = None
+    parent: Optional['Category'] = None
+    products_count: int = 0
+    children_count: int = 0
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
     def __post_init__(self):
         if not self.name:
@@ -124,6 +129,8 @@ class Product:
     created_at: datetime = None
     updated_at: datetime = None
     id: Optional[ProductId] = None
+    category: Optional[Category] = None
+    brand: Optional[Brand] = None
 
     def __post_init__(self):
         if not self.name:
@@ -132,6 +139,15 @@ class Product:
             raise ValueError("Slug продукта не может быть пустым")
         if not self.sku:
             raise ValueError("SKU не может быть пустым")
+            
+        # Автоматически конвертируем Decimal в Money если нужно
+        if not isinstance(self.price, Money):
+            self.price = Money(self.price)
+        if self.sale_price and not isinstance(self.sale_price, Money):
+            self.sale_price = Money(self.sale_price)
+        if self.cost_price and not isinstance(self.cost_price, Money):
+            self.cost_price = Money(self.cost_price)
+            
         if self.price.amount <= 0:
             raise ValueError("Цена должна быть больше нуля")
         if self.stock < 0:

@@ -85,6 +85,8 @@ class DjangoProductRepository(IProductRepository):
             # Обновляем основные поля
             django_product.name = product.name
             django_product.slug = product.slug
+            django_product.sku = product.sku
+            django_product.barcode = product.barcode
             django_product.description = product.description
             django_product.price = product.price.amount
             django_product.sale_price = product.sale_price.amount if product.sale_price else None

@@ -98,6 +98,15 @@ class CreateProductService:
 
     def _validate_prices(self, price, sale_price=None, cost_price=None):
         """Валидирует цены продукта"""
+        from ...domain.entities import Money
+        
+        if not isinstance(price, Money):
+            price = Money(price)
+        if not isinstance(sale_price, (Money, type(None))):
+            sale_price = Money(sale_price)
+        if not isinstance(cost_price, (Money, type(None))):
+            cost_price = Money(cost_price)
+
         if price.amount <= 0:
             raise InvalidPriceError("Цена должна быть больше 0")
         

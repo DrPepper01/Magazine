@@ -201,7 +201,7 @@ class DeactivateProductService:
             stock=product.stock,
             is_active=product.is_active,
             category_id=product.category_id.value,
-            category_name=product.category.name,
+            category_name=product.category.name if product.category else None,
             brand_id=product.brand_id.value if product.brand_id else None,
             brand_name=product.brand.name if product.brand else None,
             attributes=product.attributes,
