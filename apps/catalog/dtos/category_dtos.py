@@ -49,6 +49,7 @@ class CategoryTreeOutDTO:
     total_products_count: int  # Включая товары из подкатегорий
     depth: int
     children: List['CategoryTreeOutDTO']
+    items: List['CategoryTreeOutDTO']  # Алиас для children
     created_at: datetime
     updated_at: datetime
 

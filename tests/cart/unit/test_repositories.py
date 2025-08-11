@@ -1,7 +1,7 @@
 import pytest
 from django.db.models import Sum, F
-from web_app.apps.cart.repos import DjangoCartRepository
-from web_app.apps.cart.models import Cart, CartItem
+from apps.cart.repos import DjangoCartRepository
+from apps.cart.models import Cart, CartItem
 
 pytestmark = pytest.mark.django_db
 

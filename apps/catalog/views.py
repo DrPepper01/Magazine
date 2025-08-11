@@ -487,7 +487,7 @@ class ProductViewSet(ViewSet):
         self.create_product_service = CreateProductService(product_repo, category_repo)
         self.update_stock_service = UpdateProductStockService(product_repo)
         self.search_products_service = SearchProductsService(product_repo)
-        self.update_price_service = UpdateProductPriceService(product_repo)
+        self.update_price_service = UpdateProductPriceService(product_repo, category_repo)
         self.deactivate_product_service = DeactivateProductService(product_repo)
         self.bulk_update_service = BulkUpdateProductsService(product_repo, category_repo)
         self.inventory_service = ProductInventoryService(product_repo, category_repo)
@@ -665,7 +665,7 @@ class ProductViewSet(ViewSet):
 
     def _update_product_simple(self, existing_product, dto):
         """Простое обновление продукта (временная реализация)"""
-        from ...domain.entities import Product, Money
+        from web_app.apps.catalog.domain.entities import Product, Money
         
         # Проверяем доступность категории если она изменилась
         if dto.category_id and dto.category_id != existing_product.category_id.value:
