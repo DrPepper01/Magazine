@@ -7,6 +7,7 @@ from django.conf.urls.static import static
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/catalog/', include('apps.catalog.urls')),
+    path('api/', include('apps.cart.urls')),
 ]
 
 if settings.DEBUG:
