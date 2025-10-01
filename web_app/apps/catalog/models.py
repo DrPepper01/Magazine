@@ -1,5 +1,6 @@
 from django.db import models
 from django.utils.text import slugify
+from .managers import CategoryManager, BrandManager, ProductManager
 
 
 class Category(models.Model):
@@ -10,6 +11,8 @@ class Category(models.Model):
     is_active = models.BooleanField(default=True)  # Добавлено
     position = models.PositiveIntegerField(default=0)  # Добавлено
     icon = models.ImageField(upload_to='categories/', blank=True)  # Добавлено
+
+    objects = CategoryManager()
 
     class Meta:
         verbose_name_plural = "Categories"
@@ -32,6 +35,8 @@ class Brand(models.Model):
     slug = models.SlugField(max_length=100, unique=True, blank=True)
     description = models.TextField(null=True, blank=True)  # Добавлено
     logo = models.ImageField(upload_to='brands/', null=True, blank=True)  # Добавлено
+
+    objects = BrandManager()
 
     class Meta:
         indexes = [models.Index(fields=['name'])]
@@ -72,6 +77,8 @@ class Product(models.Model):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = ProductManager()
 
     class Meta:
         indexes = [
