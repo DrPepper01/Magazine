@@ -2,7 +2,7 @@ from django.db import models
 from django.conf import settings
 from apps.catalog.models import Product
 
-__all__ = ["Order", "OrderItem"]
+__all__ = ["Order", "OrderItem", "OrderStatus"]
 
 
 class Order(models.Model):
@@ -40,6 +40,10 @@ class Order(models.Model):
 
     def __str__(self):
         return f"Order #{self.order_number} - {self.status}"
+
+
+# Alias for backward compatibility  
+OrderStatus = Order.Status
 
 
 class OrderItem(models.Model):
