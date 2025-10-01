@@ -2,31 +2,32 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from rest_framework import status
+from pydantic import ValidationError
 
-from web_app.apps.cart.dtos import (
+from apps.cart.dtos import (
     AddItemInDTO,
     UpdateItemInDTO,
     RemoveItemInDTO,
     GetCartInDTO,
 )
-from web_app.apps.cart.services import (
+from apps.cart.services import (
     add_item_to_cart,
     update_item_qty,
     remove_item_from_cart,
     get_cart,
 )
-from web_app.apps.cart.serializers import (
-    CartOutSerializer,
-    AddItemInSerializer,
-    UpdateItemInSerializer,
-    GetCartInSerializer,
-)
-from web_app.apps.cart.exceptions import (
+from apps.cart.serializers import CartOutSerializer  # Оставляем только output serializer
+from apps.cart.exceptions import (
     ProductNotFoundError,
     ProductNotAvailableError,
     InsufficientStockError,
     MaxItemQuantityError,
     CartBusinessError,
+)
+from apps.cart.utils.pydantic_validation import (
+    validate_pydantic_data,
+    handle_validation_error,
+    extract_user_context,
 )
 
 __all__ = ["CartDetailView", "CartItemView"]
@@ -60,17 +61,23 @@ class CartDetailView(APIView):
         Response
             JSON-представление `CartDTO`.
         """
-        serializer = GetCartInSerializer(data=request.query_params)
-        serializer.is_valid(raise_exception=True)
-
-        dto = GetCartInDTO(
-            cart_id=serializer.validated_data.get("cart_id"),
-            user_id=request.user.id if request.user.is_authenticated else None,
-            session_key=request.session.session_key,
-        )
-        cart_dto = get_cart.handle(dto)
-        response_serializer = CartOutSerializer(cart_dto)
-        return Response(response_serializer.data)
+        try:
+            # Объединяем query_params с пользовательским контекстом
+            data = dict(request.query_params)
+            context = extract_user_context(request)
+            
+            # Валидируем с помощью Pydantic
+            dto = validate_pydantic_data(data, GetCartInDTO, context)
+            
+            # Выполняем бизнес-логику
+            cart_dto = get_cart.handle(dto)
+            
+            # Возвращаем ответ через DRF output serializer
+            response_serializer = CartOutSerializer(cart_dto)
+            return Response(response_serializer.data)
+            
+        except ValidationError as e:
+            return handle_validation_error(e)
 
 
 class CartItemView(APIView):
@@ -96,21 +103,21 @@ class CartItemView(APIView):
         400 Bad Request – бизнес-ошибка (макс. количество, нет на складе и т.д.);
         404 Not Found – товар не найден.
         """
-        serializer = AddItemInSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
         try:
-            dto = AddItemInDTO(
-                cart_id=serializer.validated_data.get("cart_id"),
-                product_id=serializer.validated_data["product_id"],
-                quantity=serializer.validated_data["quantity"],
-                user_id=request.user.id if request.user.is_authenticated else None,
-                session_key=request.session.session_key,
-            )
+            # Объединяем request.data с пользовательским контекстом
+            data = dict(request.data)
+            context = extract_user_context(request)
+            
+            # Валидируем с помощью Pydantic
+            dto = validate_pydantic_data(data, AddItemInDTO, context)
+            
+            # Выполняем бизнес-логику
             cart = add_item_to_cart.handle(dto)
             response_serializer = CartOutSerializer(cart)
             return Response(response_serializer.data, status=status.HTTP_201_CREATED)
 
+        except ValidationError as e:
+            return handle_validation_error(e)
         except ProductNotFoundError as e:
             return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
         except (ProductNotAvailableError, InsufficientStockError) as e:
@@ -137,19 +144,21 @@ class CartItemView(APIView):
         quantity : int
             Новое количество.
         """
-        serializer = UpdateItemInSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
         try:
-            dto = UpdateItemInDTO(
-                cart_id=serializer.validated_data.get("cart_id"),
-                product_id=product_id,
-                quantity=serializer.validated_data["quantity"],
-            )
+            # Объединяем request.data с product_id из URL
+            data = dict(request.data)
+            data['product_id'] = product_id
+            
+            # Валидируем с помощью Pydantic
+            dto = validate_pydantic_data(data, UpdateItemInDTO)
+            
+            # Выполняем бизнес-логику
             cart = update_item_qty.handle(dto)
             response_serializer = CartOutSerializer(cart)
             return Response(response_serializer.data)
 
+        except ValidationError as e:
+            return handle_validation_error(e)
         except CartBusinessError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -168,17 +177,20 @@ class CartItemView(APIView):
         cart_id : int
             ID корзины.
         """
-        serializer = GetCartInSerializer(data=request.query_params)
-        serializer.is_valid(raise_exception=True)
-
         try:
-            dto = RemoveItemInDTO(
-                cart_id=serializer.validated_data.get("cart_id"),
-                product_id=product_id,
-            )
+            # Объединяем query_params с product_id из URL
+            data = dict(request.query_params)
+            data['product_id'] = product_id
+            
+            # Валидируем с помощью Pydantic
+            dto = validate_pydantic_data(data, RemoveItemInDTO)
+            
+            # Выполняем бизнес-логику
             cart = remove_item_from_cart.handle(dto)
             response_serializer = CartOutSerializer(cart)
             return Response(response_serializer.data, status=status.HTTP_204_NO_CONTENT)
 
+        except ValidationError as e:
+            return handle_validation_error(e)
         except CartBusinessError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST) 

@@ -2,9 +2,9 @@ import pytest
 import time
 from django.db import connection, reset_queries
 from django.test.utils import CaptureQueriesContext
-from web_app.apps.cart.models import Cart, CartItem
-from web_app.apps.cart.repos import DjangoCartRepository
-from web_app.apps.catalog.models import Product
+from apps.cart.models import Cart, CartItem
+from apps.cart.repos import DjangoCartRepository
+from apps.catalog.models import Product
 
 pytestmark = pytest.mark.django_db
 
