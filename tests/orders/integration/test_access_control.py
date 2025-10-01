@@ -218,7 +218,6 @@ class TestOrderAPIAccessControl:
         """Настройка для каждого теста."""
         self.client = APIClient()
         
-    @pytest.mark.skip(reason="API endpoints not implemented yet")
     def test_api_user_cannot_access_other_user_order(self, user):
         """API тест: пользователь А не может получить заказ пользователя Б."""
         # Создаем второго пользователя и его заказ
@@ -241,7 +240,7 @@ class TestOrderAPIAccessControl:
         self.client.force_authenticate(user=user)
         
         # Пытаемся получить заказ пользователя Б
-        url = reverse('order-detail', kwargs={'order_id': order.id})
+        url = reverse('orders:order_detail', kwargs={'order_id': order.id})
         response = self.client.get(url)
         
         # Должен вернуться 404 Not Found (а не 403 Forbidden)
@@ -252,7 +251,6 @@ class TestOrderAPIAccessControl:
         assert 'error' in response_data
         assert 'not found' in response_data['error'].lower()
         
-    @pytest.mark.skip(reason="API endpoints not implemented yet")  
     def test_api_user_can_access_own_order(self, user):
         """API тест: пользователь может получить свой заказ."""
         # Создаем заказ для пользователя
@@ -267,7 +265,7 @@ class TestOrderAPIAccessControl:
         self.client.force_authenticate(user=user)
         
         # Получаем свой заказ
-        url = reverse('order-detail', kwargs={'order_id': order.id})
+        url = reverse('orders:order_detail', kwargs={'order_id': order.id})
         response = self.client.get(url)
         
         # Должен быть успешный ответ
@@ -277,20 +275,18 @@ class TestOrderAPIAccessControl:
         assert response_data['id'] == order.id
         assert response_data['user_id'] == user.id
         
-    @pytest.mark.skip(reason="API endpoints not implemented yet")
     def test_api_unauthenticated_access_denied(self):
         """API тест: неаутентифицированный доступ должен быть запрещен."""
         # Создаем заказ
         order = baker.make(Order, status=OrderStatus.PENDING)
         
         # Пытаемся получить заказ без аутентификации
-        url = reverse('order-detail', kwargs={'order_id': order.id})
+        url = reverse('orders:order_detail', kwargs={'order_id': order.id})
         response = self.client.get(url)
         
         # Должен вернуться 401 Unauthorized
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
         
-    @pytest.mark.skip(reason="API endpoints not implemented yet")
     def test_api_list_orders_shows_only_user_orders(self, user):
         """API тест: список заказов показывает только заказы текущего пользователя."""
         # Создаем второго пользователя
@@ -311,7 +307,7 @@ class TestOrderAPIAccessControl:
         self.client.force_authenticate(user=user)
         
         # Получаем список заказов
-        url = reverse('orders-list')
+        url = reverse('orders:order_list')
         response = self.client.get(url)
         
         assert response.status_code == status.HTTP_200_OK
@@ -319,13 +315,13 @@ class TestOrderAPIAccessControl:
         response_data = response.json()
         
         # Должны быть только заказы текущего пользователя
-        order_ids = [order['id'] for order in response_data['results']]
+        order_ids = [order['id'] for order in response_data['orders']]
         assert user_order1.id in order_ids
         assert user_order2.id in order_ids
         assert other_user_order.id not in order_ids
         
         # Проверяем что все заказы принадлежат текущему пользователю
-        for order_data in response_data['results']:
+        for order_data in response_data['orders']:
             assert order_data['user_id'] == user.id
 
 
