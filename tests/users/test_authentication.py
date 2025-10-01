@@ -253,7 +253,6 @@ class TestUserPermissions:
         assert user in group.user_set.all()
 
 
-@pytest.mark.skip(reason="JWT authentication not implemented yet")
 @pytest.mark.django_db
 class TestJWTAuthentication:
     """Тесты для JWT аутентификации (будут активированы после внедрения JWT)."""
@@ -270,9 +269,9 @@ class TestJWTAuthentication:
             password="jwtpass123"
         )
         
-        url = reverse('token_obtain_pair')  # URL для получения JWT токена
+        url = reverse('users:token_obtain_pair')  # URL для получения JWT токена
         data = {
-            'username': 'jwtuser',
+            'username': 'jwtuser',  # TokenObtainPairView использует username по умолчанию
             'password': 'jwtpass123'
         }
         
@@ -284,7 +283,7 @@ class TestJWTAuthentication:
         
     def test_obtain_jwt_token_with_invalid_credentials(self):
         """Попытка получения JWT токена с невалидными учетными данными."""
-        url = reverse('token_obtain_pair')
+        url = reverse('users:token_obtain_pair')
         data = {
             'username': 'nonexistent',
             'password': 'wrongpass'
@@ -303,7 +302,7 @@ class TestJWTAuthentication:
         )
         
         # Получаем токен
-        token_url = reverse('token_obtain_pair')
+        token_url = reverse('users:token_obtain_pair')
         token_data = {
             'username': 'protecteduser',
             'password': 'protectedpass'
@@ -312,10 +311,10 @@ class TestJWTAuthentication:
         token_response = self.client.post(token_url, token_data, format='json')
         access_token = token_response.data['access']
         
-        # Используем токен для доступа
+        # Используем токен для доступа к защищенному эндпоинту orders
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access_token}')
         
-        protected_url = reverse('protected-endpoint')
+        protected_url = reverse('orders:order_list')
         response = self.client.get(protected_url)
         
         assert response.status_code == status.HTTP_200_OK
@@ -327,7 +326,7 @@ class TestJWTAuthentication:
         
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {expired_token}')
         
-        protected_url = reverse('protected-endpoint') 
+        protected_url = reverse('orders:order_list') 
         response = self.client.get(protected_url)
         
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
@@ -341,7 +340,7 @@ class TestJWTAuthentication:
         )
         
         # Получаем токены
-        token_url = reverse('token_obtain_pair')
+        token_url = reverse('users:token_obtain_pair')
         token_data = {
             'username': 'refreshuser',
             'password': 'refreshpass'
@@ -351,10 +350,97 @@ class TestJWTAuthentication:
         refresh_token = token_response.data['refresh']
         
         # Обновляем токен
-        refresh_url = reverse('token_refresh')
+        refresh_url = reverse('users:token_refresh')
         refresh_data = {'refresh': refresh_token}
         
         refresh_response = self.client.post(refresh_url, refresh_data, format='json')
         
         assert refresh_response.status_code == status.HTTP_200_OK
         assert 'access' in refresh_response.data
+
+    def test_user_registration_success(self):
+        """Успешная регистрация нового пользователя."""
+        url = reverse('users:register')
+        data = {
+            'email': 'newuser@example.com',
+            'password': 'newuserpass123',
+            'password_confirm': 'newuserpass123',
+            'first_name': 'New',
+            'last_name': 'User'
+        }
+        
+        response = self.client.post(url, data, format='json')
+        
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data['message'] == "Пользователь успешно зарегистрирован"
+        assert 'user' in response.data
+        assert 'tokens' in response.data
+        assert 'access' in response.data['tokens']
+        assert 'refresh' in response.data['tokens']
+        
+        # Проверяем что пользователь создался
+        user = User.objects.get(email='newuser@example.com')
+        assert user.first_name == 'New'
+        assert user.last_name == 'User'
+        assert user.role == 'customer'
+
+    def test_user_registration_with_duplicate_email(self):
+        """Регистрация с дублирующим email должна завершиться ошибкой."""
+        # Создаем первого пользователя
+        User.objects.create_user(
+            username="first",
+            email="duplicate@example.com",
+            password="firstpass"
+        )
+        
+        url = reverse('users:register')
+        data = {
+            'email': 'duplicate@example.com',
+            'password': 'secondpass123',
+            'password_confirm': 'secondpass123'
+        }
+        
+        response = self.client.post(url, data, format='json')
+        
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "уже существует" in response.data['error']
+
+    def test_user_registration_password_mismatch(self):
+        """Регистрация с несовпадающими паролями должна завершиться ошибкой."""
+        url = reverse('users:register')
+        data = {
+            'email': 'mismatch@example.com',
+            'password': 'password123',
+            'password_confirm': 'differentpassword123'
+        }
+        
+        response = self.client.post(url, data, format='json')
+        
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "не совпадают" in response.data['error']
+
+    def test_user_registration_weak_password(self):
+        """Регистрация со слабым паролем должна завершиться ошибкой."""
+        url = reverse('users:register')
+        data = {
+            'email': 'weak@example.com',
+            'password': '123',  # Слишком короткий пароль
+            'password_confirm': '123'
+        }
+        
+        response = self.client.post(url, data, format='json')
+        
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_user_registration_invalid_email(self):
+        """Регистрация с некорректным email должна завершиться ошибкой."""
+        url = reverse('users:register')
+        data = {
+            'email': 'invalid-email',  # Некорректный email
+            'password': 'validpass123',
+            'password_confirm': 'validpass123'
+        }
+        
+        response = self.client.post(url, data, format='json')
+        
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
