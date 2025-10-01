@@ -1,5 +1,5 @@
 import pytest
-from web_app.apps.cart.serializers import (
+from apps.cart.serializers import (
     AddItemInSerializer,
     UpdateItemInSerializer,
     GetCartInSerializer,
@@ -19,7 +19,7 @@ from web_app.apps.cart.serializers import (
         None
     ),
     (
-        {"product_id": 1},  # quantity defaults to 1
+        {"product_id": 1, "cart_id": 1},  # quantity defaults to 1
         True,
         None
     ),

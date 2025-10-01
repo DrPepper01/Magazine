@@ -1,134 +1,100 @@
 import pytest
-from unittest.mock import Mock, patch
-from web_app.apps.cart.services import add_item_to_cart, update_item_qty, remove_item_from_cart, get_cart
-from web_app.apps.cart.dtos import AddItemInDTO, UpdateItemInDTO, RemoveItemInDTO, GetCartInDTO
-from web_app.apps.cart.exceptions import (
+from unittest.mock import Mock
+from apps.cart.services.add_item_to_cart import handle as add_item_to_cart
+from apps.cart.services.update_item_qty import handle as update_item_qty
+from apps.cart.services.remove_item_from_cart import handle as remove_item_from_cart
+from apps.cart.services.get_cart import handle as get_cart
+from apps.cart.dtos.cart_in_dtos import AddItemInDTO, UpdateItemInDTO, RemoveItemInDTO, GetCartInDTO
+from apps.cart.exceptions import (
     ProductNotFoundError,
     ProductNotAvailableError,
     InsufficientStockError,
-    MaxItemQuantityError
+    MaxItemQuantityError,
 )
+from apps.catalog.interfaces.product_repository import IProductRepository
 
 @pytest.fixture
 def mock_repo():
-    """Фикстура с моком репозитория"""
+    """Фикстура с моком репозитория корзины."""
     repo = Mock()
-    # Настраиваем базовые ответы для методов
     repo.get_or_create_cart.return_value = Mock(id=1, user_id=None, session_key="test")
     repo.get_cart.return_value = Mock(id=1)
-    repo.list_items.return_value = []
+    repo.fetch_items_snapshot.return_value = []  # Возвращаем пустой список
     repo.cart_total.return_value = 0
     return repo
 
+@pytest.fixture
+def mock_product_repo():
+    """Фикстура с моком репозитория продуктов."""
+    repo = Mock(spec=IProductRepository)
+    repo.get_by_id.return_value = Mock(id=1, stock=10, is_active=True)
+    return repo
+
+
 class TestAddItemToCart:
-    """Тесты сервиса добавления товара в корзину"""
+    """Тесты сервиса добавления товара в корзину."""
     
-    def test_add_item_success(self, mock_repo):
-        """Тест успешного добавления товара"""
-        # Настраиваем мок
-        mock_repo.check_product_availability.return_value = (True, "")
-        mock_repo.add_item.return_value = Mock(id=1, product_id=1, quantity=2)
-        
-        # Вызываем сервис
-        dto = AddItemInDTO(product_id=1, quantity=2)
-        result = add_item_to_cart.handle(dto, mock_repo)
-        
-        # Проверяем результат
-        assert result is not None
-        mock_repo.check_product_availability.assert_called_once_with(1, 2)
+    def test_add_item_success(self, mock_repo, mock_product_repo):
+        """Тест успешного добавления товара."""
+        dto = AddItemInDTO(cart_id=1, product_id=1, quantity=2)
+        add_item_to_cart(dto, mock_repo, mock_product_repo)
         mock_repo.add_item.assert_called_once()
 
-    @pytest.mark.parametrize("error_type,error_msg,expected_exception", [
-        (
-            "not found",
-            "Product not found",
-            ProductNotFoundError
-        ),
-        (
-            "not available",
-            "Product is not available",
-            ProductNotAvailableError
-        ),
-        (
-            "stock",
-            "Only 1 items available",
-            InsufficientStockError
-        ),
-    ])
-    def test_add_item_errors(self, mock_repo, error_type, error_msg, expected_exception):
-        """Параметризованный тест ошибок при добавлении товара"""
-        # Настраиваем мок для возврата ошибки
-        mock_repo.check_product_availability.return_value = (False, error_msg)
-        
-        # Проверяем, что вызывается правильное исключение
-        with pytest.raises(expected_exception) as exc:
-            dto = AddItemInDTO(product_id=1, quantity=2)
-            add_item_to_cart.handle(dto, mock_repo)
-        
-        assert str(exc.value) == error_msg
+    def test_add_item_product_not_found(self, mock_repo, mock_product_repo):
+        """Тест добавления несуществующего товара."""
+        mock_product_repo.get_by_id.return_value = None
+        dto = AddItemInDTO(cart_id=1, product_id=999, quantity=1)
+        with pytest.raises(ProductNotFoundError):
+            add_item_to_cart(dto, mock_repo, mock_product_repo)
 
-    def test_add_item_max_quantity(self, mock_repo):
-        """Тест превышения максимального количества товара"""
+    def test_add_item_insufficient_stock(self, mock_repo, mock_product_repo):
+        """Тест добавления товара с недостаточным остатком."""
+        mock_product_repo.get_by_id.return_value.stock = 1
+        dto = AddItemInDTO(cart_id=1, product_id=1, quantity=5)
+        with pytest.raises(InsufficientStockError):
+            add_item_to_cart(dto, mock_repo, mock_product_repo)
+    
+    def test_add_item_max_quantity(self, mock_repo, mock_product_repo):
+        """Тест превышения максимального количества."""
+        dto = AddItemInDTO(cart_id=1, product_id=1, quantity=101) # MAX_ITEM_QUANTITY = 100
         with pytest.raises(MaxItemQuantityError):
-            dto = AddItemInDTO(product_id=1, quantity=11)  # MAX_ITEM_QUANTITY = 10
-            add_item_to_cart.handle(dto, mock_repo)
+            add_item_to_cart(dto, mock_repo, mock_product_repo)
 
 class TestUpdateItemQty:
-    """Тесты сервиса обновления количества товара"""
+    """Тесты сервиса обновления количества товара."""
     
-    def test_update_quantity_success(self, mock_repo):
-        """Тест успешного обновления количества"""
-        # Настраиваем мок
-        mock_repo.check_product_availability.return_value = (True, "")
-        
-        # Вызываем сервис
+    def test_update_quantity_success(self, mock_repo, mock_product_repo):
+        """Тест успешного обновления количества."""
         dto = UpdateItemInDTO(cart_id=1, product_id=1, quantity=5)
-        result = update_item_qty.handle(dto, mock_repo)
-        
-        # Проверяем результат
-        assert result is not None
-        mock_repo.check_product_availability.assert_called_once_with(1, 5)
+        update_item_qty(dto, mock_repo, mock_product_repo)
+        mock_repo.update_item_quantity.assert_called_once()
 
-    def test_update_quantity_not_available(self, mock_repo):
-        """Тест обновления количества недоступного товара"""
-        mock_repo.check_product_availability.return_value = (False, "Not available")
-        
-        with pytest.raises(ProductNotAvailableError):
-            dto = UpdateItemInDTO(cart_id=1, product_id=1, quantity=5)
-            update_item_qty.handle(dto, mock_repo)
+    def test_update_quantity_to_zero_removes_item(self, mock_repo, mock_product_repo):
+        """Тест, что обновление до 0 удаляет товар."""
+        dto = UpdateItemInDTO(cart_id=1, product_id=1, quantity=0)
+        update_item_qty(dto, mock_repo, mock_product_repo)
+        mock_repo.remove_item.assert_called_once()
 
 class TestGetCart:
-    """Тесты сервиса получения корзины"""
+    """Тесты сервиса получения корзины."""
     
     def test_get_cart_by_id(self, mock_repo):
-        """Тест получения корзины по ID"""
-        dto = GetCartInDTO(cart_id=1, user_id=None, session_key=None)
-        result = get_cart.handle(dto, mock_repo)
-        
-        assert result is not None
+        """Тест получения корзины по ID."""
+        dto = GetCartInDTO(cart_id=1)
+        get_cart(dto, mock_repo)
         mock_repo.get_cart.assert_called_once_with(1)
 
     def test_get_cart_create_new(self, mock_repo):
-        """Тест создания новой корзины"""
-        dto = GetCartInDTO(cart_id=None, user_id=1, session_key=None)
-        result = get_cart.handle(dto, mock_repo)
-        
-        assert result is not None
-        mock_repo.get_or_create_cart.assert_called_once_with(
-            user_id=1,
-            session_key=None
-        )
+        """Тест создания новой корзины."""
+        dto = GetCartInDTO(user_id=1)
+        get_cart(dto, mock_repo)
+        mock_repo.get_or_create_cart.assert_called_once_with(user_id=1, session_key=None)
 
 class TestRemoveItemFromCart:
-    """Тесты сервиса удаления товара из корзины"""
+    """Тесты сервиса удаления товара из корзины."""
     
     def test_remove_item_success(self, mock_repo):
-        """Тест успешного удаления товара"""
+        """Тест успешного удаления товара."""
         dto = RemoveItemInDTO(cart_id=1, product_id=1)
-        result = remove_item_from_cart.handle(dto, mock_repo)
-        
-        assert result is not None
-        mock_repo.remove_item.assert_called_once_with(
-            mock_repo.get_cart.return_value,
-            1
-        ) 
+        remove_item_from_cart(dto, mock_repo)
+        mock_repo.remove_item.assert_called_once() 

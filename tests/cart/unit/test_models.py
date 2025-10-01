@@ -38,7 +38,8 @@ def test_cart_item_creation(cart, product):
     cart_item = CartItem.objects.create(
         cart=cart,
         product=product,
-        quantity=2
+        quantity=2,
+        price_at_time=product.price
     )
     assert cart_item.pk is not None
     assert cart_item.quantity == 2
@@ -50,7 +51,8 @@ def test_cart_item_str_representation(cart, product):
     cart_item = CartItem.objects.create(
         cart=cart,
         product=product,
-        quantity=2
+        quantity=2,
+        price_at_time=product.price
     )
     assert str(cart_item) == f"2 x {product.name}"
 
@@ -63,14 +65,15 @@ def test_cart_item_invalid_quantity(cart, product, quantity):
     cart_item = CartItem(
         cart=cart,
         product=product,
-        quantity=quantity
+        quantity=quantity,
+        price_at_time=product.price
     )
     with pytest.raises(ValidationError):
         cart_item.full_clean()
 
 def test_cart_item_unique_constraint(cart, product):
     """Тест уникальности товара в корзине"""
-    CartItem.objects.create(cart=cart, product=product, quantity=1)
+    CartItem.objects.create(cart=cart, product=product, quantity=1, price_at_time=product.price)
     cart_item = CartItem(cart=cart, product=product, quantity=2)
     with pytest.raises(ValidationError):
         cart_item.full_clean() 

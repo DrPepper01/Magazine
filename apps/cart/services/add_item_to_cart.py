@@ -2,19 +2,25 @@
 
 Добавляет товар в корзину, выполняя все необходимые бизнес-проверки.
 Используется как единый вход для контроллера и других use-case-ов.
+Работает только с доменными сущностями и DTO.
 """
+from decimal import Decimal
+
 from ..dtos import AddItemInDTO, CartDTO, CartItemDTO
 from ..interfaces import ICartRepository
-from web_app.apps.cart.repos.factory import get_cart_repo
-from web_app.apps.catalog.repos.factory import get_product_repo
-from web_app.apps.catalog.interfaces.product_repository import IProductRepository
-from web_app.apps.catalog.domain.entities import ProductId
+from ..domain.entities import Cart, CartItem
+from apps.cart.repos.factory import get_cart_repo
+from apps.catalog.repos.factory import get_product_repo
+from apps.catalog.interfaces.product_repository import IProductRepository
+from apps.catalog.domain.entities import ProductId
 from ..exceptions import (
     ProductNotFoundError,
     ProductNotAvailableError,
     InsufficientStockError,
     MaxItemQuantityError
 )
+from .cart_lifecycle import update_cart_expiration
+from .cart_dto_mapper import cart_to_dto
 
 MAX_ITEM_QUANTITY = 10
 
@@ -75,17 +81,11 @@ def handle(
     cart = cart_repo.get_or_create_cart(
         user_id=dto.user_id, session_key=dto.session_key
     )
-    cart_repo.add_item(cart, dto.product_id, dto.quantity)
+    cart_item = cart_repo.add_item(cart, dto.product_id, dto.quantity)
+    
+    # Обновляем время истечения корзины при каждом добавлении товара
+    update_cart_expiration(cart.id.value)
 
-    # Собираем DTO ответа
-    return _build_cart_dto(cart, cart_repo)
-
-def _build_cart_dto(cart, repo) -> CartDTO:
-    """Сформировать DTO корзины, не завися от ORM-моделей."""
-    snapshot = repo.fetch_items_snapshot(cart)
-    items = [CartItemDTO(**item) for item in snapshot]
-    total = repo.cart_total(cart)
-    return CartDTO(id=cart.id, owner=cart.user_id,
-                   session_key=cart.session_key,
-                   created_at=cart.created_at,
-                   items=items, total_sum=total)
+    # Получаем обновленную корзину и возвращаем DTO
+    updated_cart = cart_repo.get_cart(cart.id.value)
+    return cart_to_dto(updated_cart)

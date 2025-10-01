@@ -1,40 +1,79 @@
-from dataclasses import dataclass
-from datetime import datetime
+from pydantic import BaseModel, Field, validator
+from typing import Optional
 
 __all__ = [
     "AddItemInDTO",
-    "UpdateItemInDTO",
+    "UpdateItemInDTO", 
     "RemoveItemInDTO",
     "GetCartInDTO",
 ]
 
 
-# ─── Inbound DTOs ──────────────────────────────────────────────────────────────
+# ─── Inbound DTOs (Pydantic) ──────────────────────────────────────────────────
 
-@dataclass(frozen=True)
-class AddItemInDTO:
-    cart_id: int | None  # либо None, если корзина ещё не создана
-    product_id: int
-    quantity: int = 1
-    session_key: str | None = None
-    user_id: int | None = None
+class AddItemInDTO(BaseModel):
+    """DTO для добавления товара в корзину.
+    
+    Единый источник правды для валидации входных данных.
+    """
+    cart_id: Optional[int] = Field(None, description="ID корзины (если уже создана)")
+    product_id: int = Field(..., gt=0, description="ID товара")
+    quantity: int = Field(1, gt=0, le=10, description="Количество товара")
+    session_key: Optional[str] = Field(None, description="Ключ сессии для анонимных корзин")
+    user_id: Optional[int] = Field(None, description="ID пользователя")
+
+    @validator('cart_id')
+    def validate_cart_id(cls, v):
+        if v is not None and v <= 0:
+            raise ValueError('cart_id должен быть положительным числом')
+        return v
+
+    @validator('user_id')
+    def validate_user_id(cls, v):
+        if v is not None and v <= 0:
+            raise ValueError('user_id должен быть положительным числом')
+        return v
+
+    class Config:
+        frozen = True
 
 
-@dataclass(frozen=True)
-class UpdateItemInDTO:
-    cart_id: int
-    product_id: int
-    quantity: int  # новое значение
+class UpdateItemInDTO(BaseModel):
+    """DTO для обновления количества товара в корзине."""
+    cart_id: int = Field(..., gt=0, description="ID корзины")
+    product_id: int = Field(..., gt=0, description="ID товара")
+    quantity: int = Field(..., gt=0, le=10, description="Новое количество товара")
+
+    class Config:
+        frozen = True
 
 
-@dataclass(frozen=True)
-class RemoveItemInDTO:
-    cart_id: int
-    product_id: int
+class RemoveItemInDTO(BaseModel):
+    """DTO для удаления товара из корзины."""
+    cart_id: int = Field(..., gt=0, description="ID корзины")
+    product_id: int = Field(..., gt=0, description="ID товара")
+
+    class Config:
+        frozen = True
 
 
-@dataclass(frozen=True)
-class GetCartInDTO:
-    cart_id: int | None
-    user_id: int | None
-    session_key: str | None 
+class GetCartInDTO(BaseModel):
+    """DTO для получения корзины."""
+    cart_id: Optional[int] = Field(None, description="ID корзины")
+    user_id: Optional[int] = Field(None, description="ID пользователя")
+    session_key: Optional[str] = Field(None, description="Ключ сессии")
+
+    @validator('cart_id')
+    def validate_cart_id(cls, v):
+        if v is not None and v <= 0:
+            raise ValueError('cart_id должен быть положительным числом')
+        return v
+
+    @validator('user_id')
+    def validate_user_id(cls, v):
+        if v is not None and v <= 0:
+            raise ValueError('user_id должен быть положительным числом')
+        return v
+
+    class Config:
+        frozen = True 

@@ -1,8 +1,9 @@
 """Сервис получения или создания корзины."""
 from ..dtos import GetCartInDTO, CartDTO
 from ..interfaces import ICartRepository
-from .add_item_to_cart import _build_cart_dto
-from web_app.apps.cart.repos.factory import get_cart_repo
+from ..domain.entities import Cart
+from apps.cart.repos.factory import get_cart_repo
+from .cart_dto_mapper import cart_to_dto
 
 def handle(dto: GetCartInDTO, repo: ICartRepository = None) -> CartDTO:
     """Вернуть DTO корзины.
@@ -28,4 +29,4 @@ def handle(dto: GetCartInDTO, repo: ICartRepository = None) -> CartDTO:
     else:
         cart = repo.get_or_create_cart(user_id=dto.user_id,
                                        session_key=dto.session_key)
-    return _build_cart_dto(cart, repo)
+    return cart_to_dto(cart)
