@@ -1,0 +1,1108 @@
+openapi: 3.0.3
+info:
+  title: Calliope E-commerce API
+  version: 1.0.0
+  description: Профессиональный API для системы электронной коммерции с чистой архитектурой
+  contact:
+    name: Calliope API Support
+    email: api-support@calliope.com
+  license:
+    name: MIT License
+paths:
+  /api/cart/cart/:
+    get:
+      operationId: cart_cart_retrieve
+      description: Возвращает содержимое корзины текущего пользователя.
+      summary: Получить корзину пользователя
+      parameters:
+      - in: query
+        name: cart_id
+        schema:
+          type: integer
+        description: Явный идентификатор корзины (опционально)
+      tags:
+      - cart
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: Корзина успешно получена
+  /api/cart/cart/items/:
+    post:
+      operationId: cart_cart_items_create
+      description: Добавляет товар в корзину пользователя. Требует аутентификации.
+      summary: Добавить товар в корзину
+      tags:
+      - cart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cart_id:
+                  type: integer
+                  nullable: true
+                  description: ID корзины (опционально)
+                product_id:
+                  type: integer
+                  description: ID товара
+                quantity:
+                  type: integer
+                  minimum: 1
+                  description: Количество товара
+              required:
+              - product_id
+              - quantity
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          description: Товар успешно добавлен в корзину
+        '400':
+          description: Ошибки валидации или недоступность товара
+        '401':
+          description: Требуется аутентификация
+        '404':
+          description: Товар не найден
+    patch:
+      operationId: cart_cart_items_partial_update
+      description: Изменяет количество товара в корзине пользователя. Требует аутентификации.
+      summary: Обновить количество товара в корзине
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: integer
+        description: Идентификатор товара в корзине
+        required: true
+      tags:
+      - cart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cart_id:
+                  type: integer
+                  description: ID корзины
+                quantity:
+                  type: integer
+                  minimum: 1
+                  description: Новое количество
+              required:
+              - cart_id
+              - quantity
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: Количество товара успешно обновлено
+        '400':
+          description: Ошибки валидации
+        '401':
+          description: Требуется аутентификация
+    delete:
+      operationId: cart_cart_items_destroy
+      description: Удаляет товар из корзины пользователя. Требует аутентификации.
+      summary: Удалить товар из корзины
+      parameters:
+      - in: query
+        name: cart_id
+        schema:
+          type: integer
+        description: ID корзины
+      - in: path
+        name: product_id
+        schema:
+          type: integer
+        description: Товар, который нужно удалить
+        required: true
+      tags:
+      - cart
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: Товар успешно удален из корзины
+        '400':
+          description: Ошибки валидации
+        '401':
+          description: Требуется аутентификация
+  /api/cart/cart/items/{product_id}/:
+    post:
+      operationId: cart_cart_items_create_2
+      description: Добавляет товар в корзину пользователя. Требует аутентификации.
+      summary: Добавить товар в корзину
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - cart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cart_id:
+                  type: integer
+                  nullable: true
+                  description: ID корзины (опционально)
+                product_id:
+                  type: integer
+                  description: ID товара
+                quantity:
+                  type: integer
+                  minimum: 1
+                  description: Количество товара
+              required:
+              - product_id
+              - quantity
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          description: Товар успешно добавлен в корзину
+        '400':
+          description: Ошибки валидации или недоступность товара
+        '401':
+          description: Требуется аутентификация
+        '404':
+          description: Товар не найден
+    patch:
+      operationId: cart_cart_items_partial_update_2
+      description: Изменяет количество товара в корзине пользователя. Требует аутентификации.
+      summary: Обновить количество товара в корзине
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: integer
+        description: Идентификатор товара в корзине
+        required: true
+      tags:
+      - cart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cart_id:
+                  type: integer
+                  description: ID корзины
+                quantity:
+                  type: integer
+                  minimum: 1
+                  description: Новое количество
+              required:
+              - cart_id
+              - quantity
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: Количество товара успешно обновлено
+        '400':
+          description: Ошибки валидации
+        '401':
+          description: Требуется аутентификация
+    delete:
+      operationId: cart_cart_items_destroy_2
+      description: Удаляет товар из корзины пользователя. Требует аутентификации.
+      summary: Удалить товар из корзины
+      parameters:
+      - in: query
+        name: cart_id
+        schema:
+          type: integer
+        description: ID корзины
+      - in: path
+        name: product_id
+        schema:
+          type: integer
+        description: Товар, который нужно удалить
+        required: true
+      tags:
+      - cart
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: Товар успешно удален из корзины
+        '400':
+          description: Ошибки валидации
+        '401':
+          description: Требуется аутентификация
+  /api/catalog/categories/:
+    get:
+      operationId: catalog_categories_retrieve
+      description: Получение списка категорий
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: catalog_categories_create
+      description: Создание новой категории
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          description: No response body
+  /api/catalog/categories/{id}/:
+    get:
+      operationId: catalog_categories_retrieve_2
+      description: Получение категории по ID
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    put:
+      operationId: catalog_categories_update
+      description: Обновление категории
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/categories/{id}/deactivate/:
+    post:
+      operationId: catalog_categories_deactivate_create
+      description: Деактивация категории
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/categories/{id}/move/:
+    post:
+      operationId: catalog_categories_move_create
+      description: Перемещение категории в иерархии
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/categories/{id}/path/:
+    get:
+      operationId: catalog_categories_path_retrieve
+      description: Получение пути категории (хлебные крошки)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/categories/{id}/stats/:
+    get:
+      operationId: catalog_categories_stats_retrieve
+      description: Статистика по категории
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/categories/overview_stats/:
+    get:
+      operationId: catalog_categories_overview_stats_retrieve
+      description: Общая статистика по каталогу
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/categories/reorder/:
+    post:
+      operationId: catalog_categories_reorder_create
+      description: Переупорядочивание дочерних категорий
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/categories/tree/:
+    get:
+      operationId: catalog_categories_tree_retrieve
+      description: Получение дерева категорий
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/product-images/:
+    get:
+      operationId: catalog_product_images_retrieve
+      description: Получение списка изображений продукта
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: catalog_product_images_create
+      description: Добавление изображения к продукту
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          description: No response body
+  /api/catalog/product-images/{id}/:
+    put:
+      operationId: catalog_product_images_update
+      description: Обновление метаданных изображения
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: catalog_product_images_destroy
+      description: Удаление изображения
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/catalog/product-images/reorder/:
+    post:
+      operationId: catalog_product_images_reorder_create
+      description: Переупорядочивание изображений продукта
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/product-images/set_primary/:
+    post:
+      operationId: catalog_product_images_set_primary_create
+      description: Установка главного изображения
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/products/:
+    get:
+      operationId: catalog_products_retrieve
+      description: Получение списка продуктов с фильтрацией
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: catalog_products_create
+      description: Создание нового продукта
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          description: No response body
+  /api/catalog/products/{id}/:
+    get:
+      operationId: catalog_products_retrieve_2
+      description: Получение продукта по ID
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    put:
+      operationId: catalog_products_update
+      description: Обновление продукта
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: catalog_products_destroy
+      description: Удаление продукта
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/catalog/products/{id}/deactivate/:
+    post:
+      operationId: catalog_products_deactivate_create
+      description: Деактивация продукта
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/products/{id}/update_price/:
+    post:
+      operationId: catalog_products_update_price_create
+      description: Обновление цены продукта
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/products/{id}/update_stock/:
+    post:
+      operationId: catalog_products_update_stock_create
+      description: Обновление остатков продукта
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/products/bulk_deactivate/:
+    post:
+      operationId: catalog_products_bulk_deactivate_create
+      description: Массовая деактивация продуктов
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/products/bulk_update_categories/:
+    post:
+      operationId: catalog_products_bulk_update_categories_create
+      description: Массовое изменение категорий продуктов
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/products/bulk_update_prices/:
+    post:
+      operationId: catalog_products_bulk_update_prices_create
+      description: Массовое обновление цен продуктов
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/products/bulk_update_stock/:
+    post:
+      operationId: catalog_products_bulk_update_stock_create
+      description: Массовое обновление остатков продуктов
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/products/inventory_report/:
+    get:
+      operationId: catalog_products_inventory_report_retrieve
+      description: Получение отчета по инвентаризации
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/products/low_stock/:
+    get:
+      operationId: catalog_products_low_stock_retrieve
+      description: Получение товаров с низкими остатками
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/products/out_of_stock/:
+    get:
+      operationId: catalog_products_out_of_stock_retrieve
+      description: Получение товаров без остатков
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/catalog/products/overstock/:
+    get:
+      operationId: catalog_products_overstock_retrieve
+      description: Получение товаров с избыточными остатками
+      tags:
+      - catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/orders/:
+    get:
+      operationId: orders_retrieve
+      description: Возвращает список всех заказов текущего аутентифицированного пользователя
+        с пагинацией.
+      summary: Получить список заказов
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Номер страницы (по умолчанию 1)
+      - in: query
+        name: per_page
+        schema:
+          type: integer
+        description: Количество заказов на странице (по умолчанию 20, максимум 100)
+      tags:
+      - orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orders:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        order_number:
+                          type: string
+                        status:
+                          type: string
+                        total_amount:
+                          type: number
+                        currency:
+                          type: string
+                        items_count:
+                          type: integer
+                        created_at:
+                          type: string
+                          format: date-time
+                  total_count:
+                    type: integer
+                  page:
+                    type: integer
+                  per_page:
+                    type: integer
+                  total_pages:
+                    type: integer
+          description: Список заказов успешно получен
+        '401':
+          description: Требуется аутентификация
+  /api/orders/{order_id}/:
+    get:
+      operationId: orders_retrieve_2
+      description: Возвращает подробную информацию о конкретном заказе пользователя.
+      summary: Получить детали заказа
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        description: ID заказа
+        required: true
+      tags:
+      - orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  order_number:
+                    type: string
+                  status:
+                    type: string
+                  total_amount:
+                    type: number
+                  currency:
+                    type: string
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        product_name:
+                          type: string
+                        quantity:
+                          type: integer
+                        price:
+                          type: number
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+          description: Детали заказа
+        '404':
+          description: Заказ не найден
+        '401':
+          description: Требуется аутентификация
+  /api/orders/{order_id}/status/:
+    patch:
+      operationId: orders_status_partial_update
+      description: Обновляет статус заказа. Доступно только администраторам.
+      summary: Обновить статус заказа
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        description: ID заказа
+        required: true
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - pending
+                  - confirmed
+                  - processing
+                  - shipped
+                  - delivered
+                  - cancelled
+                  description: Новый статус заказа
+              required:
+              - status
+            examples:
+              ПримерОбновленияСтатуса:
+                value:
+                  status: confirmed
+                summary: Пример обновления статуса
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  new_status:
+                    type: string
+          description: Статус заказа успешно обновлен
+        '403':
+          description: Недостаточно прав доступа
+        '404':
+          description: Заказ не найден
+        '401':
+          description: Требуется аутентификация
+  /api/orders/create/:
+    post:
+      operationId: orders_create_create
+      description: Создает новый заказ на основе текущей корзины пользователя.
+      summary: Создать новый заказ
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                delivery_address:
+                  type: string
+                  description: Адрес доставки
+                payment_method:
+                  type: string
+                  description: Способ оплаты
+                notes:
+                  type: string
+                  description: Дополнительные комментарии
+              required:
+              - delivery_address
+            examples:
+              ПримерСозданияЗаказа:
+                value:
+                  delivery_address: ул. Пушкина, д. 10, кв. 25
+                  payment_method: card
+                  notes: Оставить у двери
+                summary: Пример создания заказа
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  order_number:
+                    type: string
+                  status:
+                    type: string
+                  total_amount:
+                    type: number
+          description: Заказ успешно создан
+        '400':
+          description: Ошибки валидации или пустая корзина
+        '401':
+          description: Требуется аутентификация
+  /api/users/register/:
+    post:
+      operationId: users_register_create
+      description: Создает новую учетную запись пользователя и возвращает JWT токены
+        для немедленной аутентификации.
+      summary: Регистрация пользователя
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: Email адрес пользователя
+                password:
+                  type: string
+                  minLength: 8
+                  description: Пароль (минимум 8 символов)
+                password_confirm:
+                  type: string
+                  description: Подтверждение пароля
+                first_name:
+                  type: string
+                  description: Имя пользователя
+                last_name:
+                  type: string
+                  description: Фамилия пользователя
+              required:
+              - email
+              - password
+              - password_confirm
+              - first_name
+              - last_name
+            examples:
+              ПримерРегистрации:
+                value:
+                  email: user@example.com
+                  password: securepassword123
+                  password_confirm: securepassword123
+                  first_name: Иван
+                  last_name: Петров
+                summary: Пример регистрации
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      email:
+                        type: string
+                      first_name:
+                        type: string
+                      last_name:
+                        type: string
+                      role:
+                        type: string
+                  access:
+                    type: string
+                    description: JWT access token
+                  refresh:
+                    type: string
+                    description: JWT refresh token
+          description: Пользователь успешно зарегистрирован
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+          description: Ошибки валидации
+  /api/users/token/:
+    post:
+      operationId: users_token_create
+      description: |-
+        Takes a set of user credentials and returns an access and refresh JSON web
+        token pair to prove the authentication of those credentials.
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPairRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPairRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPairRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenObtainPair'
+          description: ''
+  /api/users/token/refresh/:
+    post:
+      operationId: users_token_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+components:
+  schemas:
+    TokenObtainPair:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - refresh
+    TokenObtainPairRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          writeOnly: true
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - password
+      - username
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    TokenRefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+servers:
+- url: http://localhost:8000
+  description: Локальный сервер разработки
+tags:
+- name: authentication
+  description: Аутентификация и управление пользователями
+- name: catalog
+  description: Каталог товаров и категорий
+- name: cart
+  description: Корзина покупок
+- name: orders
+  description: Заказы и управление ими
