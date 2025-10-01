@@ -36,7 +36,7 @@ celerybeat.pid
 
 # Tests / coverage / typing
 .pytest_cache/
-.coverage
+.coveragerc
 .coverage.*
 htmlcov/
 .mypy_cache/
