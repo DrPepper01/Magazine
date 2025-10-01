@@ -1,6 +1,6 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework import status
 from pydantic import ValidationError
 
@@ -24,11 +24,10 @@ from apps.cart.exceptions import (
     MaxItemQuantityError,
     CartBusinessError,
 )
-from apps.cart.utils.pydantic_validation import (
-    validate_pydantic_data,
-    handle_validation_error,
-    extract_user_context,
-)
+from apps.core.utils import extract_user_context, validate_pydantic_data, handle_validation_error
+from drf_spectacular.utils import extend_schema, OpenApiExample, OpenApiResponse, OpenApiParameter
+from drf_spectacular.types import OpenApiTypes
+from pydantic import ValidationError
 
 __all__ = ["CartDetailView", "CartItemView"]
 
@@ -48,6 +47,24 @@ class CartDetailView(APIView):
 
     permission_classes = [AllowAny]
 
+    @extend_schema(
+        tags=['cart'],
+        summary='Получить корзину пользователя',
+        description='Возвращает содержимое корзины текущего пользователя.',
+        parameters=[
+            OpenApiParameter(
+                name='cart_id',
+                type=OpenApiTypes.INT,
+                location=OpenApiParameter.QUERY,
+                description='Явный идентификатор корзины (опционально)'
+            )
+        ],
+        responses={
+            200: OpenApiResponse(
+                description='Корзина успешно получена'
+            )
+        }
+    )
     def get(self, request):
         """Получить корзину.
 
@@ -81,10 +98,47 @@ class CartDetailView(APIView):
 
 
 class CartItemView(APIView):
-    permission_classes = [AllowAny]
+    """
+    Управление позициями в корзине.
+    
+    Операции изменения корзины (POST, PATCH, DELETE) требуют JWT аутентификации.
+    """
+    
+    def get_permissions(self):
+        """
+        Требуем аутентификацию для всех операций изменения корзины.
+        """
+        if self.request.method in ['POST', 'PATCH', 'DELETE']:
+            permission_classes = [IsAuthenticated]
+        else:
+            permission_classes = [AllowAny]
+        
+        return [permission() for permission in permission_classes]
 
     # ─── Add Item ──────────────────────────────────────────────────────────────
 
+    @extend_schema(
+        tags=['cart'],
+        summary='Добавить товар в корзину',
+        description='Добавляет товар в корзину пользователя. Требует аутентификации.',
+        request={
+            'application/json': {
+                'type': 'object',
+                'properties': {
+                    'cart_id': {'type': 'integer', 'nullable': True, 'description': 'ID корзины (опционально)'},
+                    'product_id': {'type': 'integer', 'description': 'ID товара'},
+                    'quantity': {'type': 'integer', 'minimum': 1, 'description': 'Количество товара'}
+                },
+                'required': ['product_id', 'quantity']
+            }
+        },
+        responses={
+            201: OpenApiResponse(description='Товар успешно добавлен в корзину'),
+            400: OpenApiResponse(description='Ошибки валидации или недоступность товара'),
+            401: OpenApiResponse(description='Требуется аутентификация'),
+            404: OpenApiResponse(description='Товар не найден')
+        }
+    )
     def post(self, request):
         """Добавить товар в корзину.
 
@@ -129,6 +183,34 @@ class CartItemView(APIView):
 
     # ─── Update Quantity ───────────────────────────────────────────────────────
 
+    @extend_schema(
+        tags=['cart'],
+        summary='Обновить количество товара в корзине',
+        description='Изменяет количество товара в корзине пользователя. Требует аутентификации.',
+        parameters=[
+            OpenApiParameter(
+                name='product_id',
+                type=OpenApiTypes.INT,
+                location=OpenApiParameter.PATH,
+                description='Идентификатор товара в корзине'
+            )
+        ],
+        request={
+            'application/json': {
+                'type': 'object',
+                'properties': {
+                    'cart_id': {'type': 'integer', 'description': 'ID корзины'},
+                    'quantity': {'type': 'integer', 'minimum': 1, 'description': 'Новое количество'}
+                },
+                'required': ['cart_id', 'quantity']
+            }
+        },
+        responses={
+            200: OpenApiResponse(description='Количество товара успешно обновлено'),
+            400: OpenApiResponse(description='Ошибки валидации'),
+            401: OpenApiResponse(description='Требуется аутентификация')
+        }
+    )
     def patch(self, request, product_id: int):
         """Изменить количество позиции.
 
@@ -164,6 +246,30 @@ class CartItemView(APIView):
 
     # ─── Remove Item ───────────────────────────────────────────────────────────
 
+    @extend_schema(
+        tags=['cart'],
+        summary='Удалить товар из корзины',
+        description='Удаляет товар из корзины пользователя. Требует аутентификации.',
+        parameters=[
+            OpenApiParameter(
+                name='product_id',
+                type=OpenApiTypes.INT,
+                location=OpenApiParameter.PATH,
+                description='Товар, который нужно удалить'
+            ),
+            OpenApiParameter(
+                name='cart_id',
+                type=OpenApiTypes.INT,
+                location=OpenApiParameter.QUERY,
+                description='ID корзины'
+            )
+        ],
+        responses={
+            204: OpenApiResponse(description='Товар успешно удален из корзины'),
+            400: OpenApiResponse(description='Ошибки валидации'),
+            401: OpenApiResponse(description='Требуется аутентификация')
+        }
+    )
     def delete(self, request, product_id: int):
         """Удалить позицию из корзины.
 
