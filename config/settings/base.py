@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 import os
+from decouple import config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -50,6 +51,7 @@ INSTALLED_APPS = [
     'apps.cart',
     'apps.orders',
     'apps.core',
+    'apps.notifications',
 ]
 
 MIDDLEWARE = [
@@ -137,6 +139,26 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'config' / 'staticfiles'
 
+# Kafka Configuration
+KAFKA_BOOTSTRAP_SERVERS = config('KAFKA_BOOTSTRAP_SERVERS', default='localhost:9092').split(',')
+KAFKA_PRODUCER_CONFIG = {
+    'acks': config('KAFKA_PRODUCER_ACKS', default='all'),
+    'retries': config('KAFKA_PRODUCER_RETRIES', default=3, cast=int),
+    'max_in_flight_requests_per_connection': config('KAFKA_MAX_IN_FLIGHT_REQUESTS', default=5, cast=int),
+    'retry_backoff_ms': config('KAFKA_RETRY_BACKOFF_MS', default=100, cast=int),
+    'request_timeout_ms': config('KAFKA_REQUEST_TIMEOUT_MS', default=30000, cast=int),
+    'compression_type': config('KAFKA_COMPRESSION_TYPE', default='gzip'),
+}
+
+# Kafka Topics Configuration
+KAFKA_TOPICS = {
+    'user_events': config('KAFKA_TOPIC_USER_EVENTS', default='calliope.user.events'),
+    'cart_events': config('KAFKA_TOPIC_CART_EVENTS', default='calliope.cart.events'),
+    'order_events': config('KAFKA_TOPIC_ORDER_EVENTS', default='calliope.order.events'),
+    'catalog_events': config('KAFKA_TOPIC_CATALOG_EVENTS', default='calliope.catalog.events'),
+    'system_events': config('KAFKA_TOPIC_SYSTEM_EVENTS', default='calliope.system.events'),
+}
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
@@ -197,8 +219,8 @@ SPECTACULAR_SETTINGS = {
         {'name': 'orders', 'description': 'Заказы и управление ими'},
     ],
     'CONTACT': {
-        'name': 'Calliope API Support',
-        'email': 'api-support@calliope.com',
+        'name': 'Calliope API Deve',
+        'email': 'bekzatablaev@gmail.com',
     },
     'LICENSE': {
         'name': 'MIT License',
