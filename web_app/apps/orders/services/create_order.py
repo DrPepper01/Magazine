@@ -2,6 +2,10 @@
 import uuid
 from datetime import datetime
 from typing import List
+import logging
+
+from django.db import transaction
+from django.conf import settings
 
 from apps.catalog.interfaces.product_repository import IProductRepository
 from apps.catalog.domain.entities import ProductId
@@ -13,8 +17,12 @@ from apps.orders.domain.entities import (
     CustomerInfo, ProductSnapshot, Money
 )
 from apps.orders.dtos import CreateOrderInDTO, OrderOutDTO
+from apps.core.kafka import send_kafka_event
+from apps.core.events import create_order_event, OrderEvent
 
 __all__ = ["CreateOrderService", "OrderCreationError", "ProductNotAvailableError"]
+
+logger = logging.getLogger(__name__)
 
 
 class OrderCreationError(Exception):
@@ -86,6 +94,11 @@ class CreateOrderService:
         
         # Сохраняем в репозитории
         saved_order = self._order_repo.create(order)
+        
+        # Отправляем событие в Kafka после успешного commit транзакции
+        transaction.on_commit(
+            lambda: self._send_order_created_event(saved_order, dto)
+        )
         
         # Преобразуем в DTO ответа
         return self._to_output_dto(saved_order)
@@ -178,4 +191,72 @@ class CreateOrderService:
             updated_at=order.updated_at,
             paid_at=order.paid_at,
             delivered_at=order.delivered_at,
-        ) 
+        )
+
+    def _send_order_created_event(self, order: Order, original_dto: CreateOrderInDTO) -> None:
+        """
+        Отправляет событие order.created в Kafka.
+        
+        Параметры
+        ---------
+        order : Order
+            Созданный заказ
+        original_dto : CreateOrderInDTO
+            Исходные данные для создания заказа
+        """
+        try:
+            # Собираем SKU товаров из заказа
+            item_skus = [item.product_snapshot.sku for item in order.items]
+            
+            # Создаем событие согласно структуре из ТЗ
+            event = create_order_event(
+                event_type=OrderEvent.EventTypes.ORDER_CREATED,
+                order_id=order.id.value,
+                user_id=order.user_id,
+                total_amount=float(order.total_amount.amount),
+                status=order.status.value,
+                correlation_id=str(uuid.uuid4()),
+                # Дополнительные поля согласно ТЗ
+                currency=order.total_amount.currency,
+                item_skus=item_skus,
+                order_number=order.order_number,
+                customer_info={
+                    "full_name": order.customer_info.full_name,
+                    "phone": order.customer_info.phone,
+                    "address": order.customer_info.address,
+                },
+                items_count=order.items_count,
+                event_id=str(uuid.uuid4()),
+                event_name="order.created",
+                event_version="1.0",
+                produced_at=datetime.now().isoformat(),
+            )
+            
+            # Отправляем в топик order_events
+            topic = settings.KAFKA_TOPICS['order_events']
+            success = send_kafka_event(
+                topic=topic,
+                event=event,
+                key=f"order_{order.id.value}",
+                async_send=True  # Используем асинхронную отправку для лучшей производительности
+            )
+            
+            if success:
+                logger.info(
+                    f"Order created event sent successfully for order {order.order_number} "
+                    f"(ID: {order.id.value})"
+                )
+            else:
+                logger.error(
+                    f"Failed to send order created event for order {order.order_number} "
+                    f"(ID: {order.id.value})"
+                )
+                
+        except Exception as e:
+            # Логируем ошибку, но не прерываем основной поток
+            # заказ уже создан в БД, поэтому отказ Kafka не критичен
+            logger.error(
+                f"Error sending order created event for order {order.order_number} "
+                f"(ID: {order.id.value}): {e}",
+                exc_info=True
+            ) 
