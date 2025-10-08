@@ -13,7 +13,7 @@ class Order(models.Model):
         DELIVERED = 'delivered', 'Delivered'
         CANCELLED = 'cancelled', 'Cancelled'
 
-    order_number = models.CharField(max_length=26, unique=True)  # ULID/UUID-short
+    order_number = models.CharField(max_length=26, unique=True, default='')  # ULID/UUID-short
     user_id = models.IntegerField(null=True, blank=True)
     full_name = models.CharField(max_length=255)
     phone = models.CharField(max_length=20)
@@ -51,8 +51,8 @@ class OrderItem(models.Model):
     product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, related_name='order_items')
 
     # Снимок атрибутов товара на момент заказа
-    product_name_snapshot = models.CharField(max_length=255)
-    sku_snapshot = models.CharField(max_length=64, blank=True)
+    product_name_snapshot = models.CharField(max_length=255, default='')
+    sku_snapshot = models.CharField(max_length=64, blank=True, default='')
 
     quantity = models.PositiveIntegerField()
     price = models.DecimalField(max_digits=10, decimal_places=2)  # цена за единицу
