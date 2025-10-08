@@ -224,8 +224,36 @@ class KafkaProducerSingleton:
         return self._producer is not None
 
 
-# Глобальный экземпляр продюсера
-kafka_producer = KafkaProducerSingleton()
+# Глобальный экземпляр продюсера (ленивая инициализация)
+_kafka_producer = None
+
+def get_kafka_producer():
+    """Получить глобальный экземпляр Kafka producer с ленивой инициализацией."""
+    global _kafka_producer
+    if _kafka_producer is None:
+        try:
+            _kafka_producer = KafkaProducerSingleton()
+        except Exception as e:
+            logger.error(f"Failed to initialize Kafka producer: {e}")
+            # Возвращаем заглушку, если Kafka недоступен
+            _kafka_producer = MockKafkaProducer()
+    return _kafka_producer
+
+
+class MockKafkaProducer:
+    """Заглушка для Kafka producer когда Kafka недоступен."""
+    
+    def send_event(self, topic, event, key=None):
+        logger.warning(f"Kafka unavailable, skipping event to topic '{topic}'")
+        return False
+    
+    def send_event_async(self, topic, event, key=None):
+        logger.warning(f"Kafka unavailable, skipping async event to topic '{topic}'")
+        return None
+    
+    @property
+    def is_connected(self):
+        return False
 
 
 def send_kafka_event(
@@ -247,11 +275,12 @@ def send_kafka_event(
         bool: True если сообщение отправлено успешно
     """
     try:
+        producer = get_kafka_producer()
         if async_send:
-            future = kafka_producer.send_event_async(topic, event, key)
+            future = producer.send_event_async(topic, event, key)
             return future is not None
         else:
-            return kafka_producer.send_event(topic, event, key)
+            return producer.send_event(topic, event, key)
     except Exception as e:
         logger.error(f"Error sending Kafka event: {e}")
         return False
