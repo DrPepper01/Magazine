@@ -4,14 +4,18 @@
 - Обновления expires_at при изменении корзины
 - Автоматической очистки истекших корзин
 - Перевода корзин в статус ABANDONED
+
+Соблюдает принципы чистой архитектуры:
+- Работает только с доменными сущностями
+- Использует интерфейсы репозиториев
+- Не знает о деталях ORM
 """
 from datetime import datetime, timedelta
 from django.utils import timezone
-from django.db import transaction
+from typing import Dict
 
-from ..models import Cart, CartStatus
 from ..interfaces import ICartRepository
-from apps.cart.repos.factory import get_cart_repo
+from ..repos.factory import get_cart_repo
 
 
 def update_cart_expiration(cart_id: int, days: int = 30) -> None:
@@ -27,12 +31,11 @@ def update_cart_expiration(cart_id: int, days: int = 30) -> None:
     days : int, optional
         Количество дней до истечения (по умолчанию 30).
     """
-    Cart.objects.filter(id=cart_id).update(
-        expires_at=timezone.now() + timedelta(days=days)
-    )
+    cart_repo: ICartRepository = get_cart_repo()
+    expires_at = timezone.now() + timedelta(days=days)
+    cart_repo.update_cart_expiration(cart_id, expires_at)
 
 
-@transaction.atomic
 def mark_abandoned_carts() -> int:
     """Пометить истекшие корзины как ABANDONED.
     
@@ -44,16 +47,22 @@ def mark_abandoned_carts() -> int:
     int
         Количество корзин, помеченных как брошенные.
     """
+    cart_repo: ICartRepository = get_cart_repo()
     now = timezone.now()
-    updated_count = Cart.objects.filter(
-        status=CartStatus.ACTIVE,
-        expires_at__lt=now
-    ).update(status=CartStatus.ABANDONED)
     
-    return updated_count
+    # Находим истекшие активные корзины
+    expired_carts = cart_repo.find_expired_active_carts(now)
+    
+    if not expired_carts:
+        return 0
+    
+    # Получаем ID для обновления
+    cart_ids = [cart.id.value for cart in expired_carts]
+    
+    # Помечаем как брошенные
+    return cart_repo.mark_carts_as_abandoned(cart_ids)
+  
 
-
-@transaction.atomic  
 def cleanup_old_carts(days_old: int = 90) -> int:
     """Удалить старые брошенные корзины.
     
@@ -70,23 +79,19 @@ def cleanup_old_carts(days_old: int = 90) -> int:
     int
         Количество удаленных корзин.
     """
+    cart_repo: ICartRepository = get_cart_repo()
     cutoff_date = timezone.now() - timedelta(days=days_old)
     
-    # Удаляем старые брошенные корзины
-    deleted_count, _ = Cart.objects.filter(
-        status=CartStatus.ABANDONED,
-        updated_at__lt=cutoff_date
-    ).delete()
-    
-    return deleted_count
+    # Удаляем старые брошенные корзины через репозиторий
+    return cart_repo.delete_old_abandoned_carts(cutoff_date)
 
 
-def get_cart_analytics() -> dict:
+def get_cart_analytics() -> Dict[str, int]:
     """Получить аналитику по корзинам.
     
     Возвращает
     ----------
-    dict
+    Dict[str, int]
         Словарь с метриками:
         - active_carts: количество активных корзин
         - abandoned_carts: количество брошенных корзин  
@@ -94,14 +99,5 @@ def get_cart_analytics() -> dict:
         - anonymous_carts: количество анонимных корзин
         - user_carts: количество пользовательских корзин
     """
-    from django.db.models import Count, Q
-    
-    stats = Cart.objects.aggregate(
-        active_carts=Count('id', filter=Q(status=CartStatus.ACTIVE)),
-        abandoned_carts=Count('id', filter=Q(status=CartStatus.ABANDONED)),
-        converted_carts=Count('id', filter=Q(status=CartStatus.CONVERTED)),
-        anonymous_carts=Count('id', filter=Q(user__isnull=True)),
-        user_carts=Count('id', filter=Q(user__isnull=False))
-    )
-    
-    return stats
+    cart_repo: ICartRepository = get_cart_repo()
+    return cart_repo.get_cart_analytics()

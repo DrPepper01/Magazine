@@ -6,10 +6,12 @@
 атомарность.
 """
 from django.db import transaction
-from django.db.models import F, Sum
+from django.db.models import F, Sum, Count, Q
 from decimal import Decimal
+from datetime import datetime
+from typing import List, Dict
 
-from apps.cart.models import Cart as CartORM, CartItem as CartItemORM
+from apps.cart.models import Cart as CartORM, CartItem as CartItemORM, CartStatus as CartStatusORM
 from apps.cart.domain.entities import Cart, CartItem, CartId, CartItemId, CartStatus
 from apps.cart.interfaces import ICartRepository
 from apps.catalog.models import Product
@@ -203,4 +205,94 @@ class DjangoCartRepository(ICartRepository):
         Decimal
             Общая стоимость корзины.
         """
-        return cart.total_sum 
+        return cart.total_sum
+
+    # ─── Lifecycle Methods ─────────────────────────────────────────────────────
+
+    @transaction.atomic
+    def update_cart_expiration(self, cart_id: int, expires_at: datetime) -> None:
+        """Обновить время истечения корзины.
+        
+        Параметры
+        ---------
+        cart_id : int
+            Идентификатор корзины.
+        expires_at : datetime
+            Новое время истечения корзины.
+        """
+        CartORM.objects.filter(id=cart_id).update(expires_at=expires_at)
+
+    def find_expired_active_carts(self, cutoff_date: datetime) -> List[Cart]:
+        """Найти активные корзины с истекшим сроком.
+        
+        Параметры
+        ---------
+        cutoff_date : datetime
+            Дата, до которой ищем истекшие корзины.
+            
+        Возвращает
+        ----------
+        List[Cart]
+            Список истекших активных корзин.
+        """
+        expired_carts_orm = CartORM.objects.filter(
+            status=CartStatusORM.ACTIVE,
+            expires_at__lt=cutoff_date
+        ).prefetch_related('items__product')
+        
+        return [self._map_cart_to_domain(cart_orm) for cart_orm in expired_carts_orm]
+
+    @transaction.atomic
+    def mark_carts_as_abandoned(self, cart_ids: List[int]) -> int:
+        """Пометить корзины как брошенные.
+        
+        Параметры
+        ---------
+        cart_ids : List[int]
+            Список ID корзин для пометки.
+            
+        Возвращает
+        ----------
+        int
+            Количество обновленных корзин.
+        """
+        return CartORM.objects.filter(id__in=cart_ids).update(
+            status=CartStatusORM.ABANDONED
+        )
+
+    @transaction.atomic
+    def delete_old_abandoned_carts(self, cutoff_date: datetime) -> int:
+        """Удалить старые брошенные корзины.
+        
+        Параметры
+        ---------
+        cutoff_date : datetime
+            Дата, до которой удаляем корзины.
+            
+        Возвращает
+        ----------
+        int
+            Количество удаленных корзин.
+        """
+        deleted_count, _ = CartORM.objects.filter(
+            status=CartStatusORM.ABANDONED,
+            updated_at__lt=cutoff_date
+        ).delete()
+        
+        return deleted_count
+
+    def get_cart_analytics(self) -> Dict[str, int]:
+        """Получить аналитику по корзинам.
+        
+        Возвращает
+        ----------
+        Dict[str, int]
+            Словарь с метриками корзин.
+        """
+        return CartORM.objects.aggregate(
+            active_carts=Count('id', filter=Q(status=CartStatusORM.ACTIVE)),
+            abandoned_carts=Count('id', filter=Q(status=CartStatusORM.ABANDONED)),
+            converted_carts=Count('id', filter=Q(status=CartStatusORM.CONVERTED)),
+            anonymous_carts=Count('id', filter=Q(user__isnull=True)),
+            user_carts=Count('id', filter=Q(user__isnull=False))
+        ) 

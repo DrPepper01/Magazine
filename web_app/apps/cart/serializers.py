@@ -1,16 +1,9 @@
-from rest_framework import serializers
-
-# Output Serializers (Input validation теперь через Pydantic)
-class CartItemOutSerializer(serializers.Serializer):
-    id = serializers.IntegerField()
-    product_id = serializers.IntegerField()
-    quantity = serializers.IntegerField()
-    price = serializers.FloatField()
-
-class CartOutSerializer(serializers.Serializer):
-    id = serializers.IntegerField()
-    owner = serializers.IntegerField(allow_null=True)
-    session_key = serializers.CharField(allow_null=True)
-    created_at = serializers.DateTimeField()
-    total_sum = serializers.FloatField()
-    items = CartItemOutSerializer(many=True)
+# Этот файл больше не нужен - используем Pydantic DTOs напрямую
+# 
+# Ранее здесь были DRF serializers, но они создавали избыточный слой:
+# Pydantic DTO -> DRF Serializer -> JSON Response
+#
+# Теперь используется прямой путь:
+# Pydantic DTO -> model_dump() -> JSON Response
+#
+# Это более эффективно и избавляет от дублирования логики сериализации.

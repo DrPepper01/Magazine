@@ -1,7 +1,7 @@
 """Unit-тесты для сервисов управления жизненным циклом корзины."""
 import pytest
 from datetime import timedelta
-from django.utils import timezone
+from django.utils import timezoneasd
 from model_bakery import baker
 
 from apps.cart.models import Cart, CartStatus

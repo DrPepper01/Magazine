@@ -16,7 +16,7 @@ from apps.cart.services import (
     remove_item_from_cart,
     get_cart,
 )
-from apps.cart.serializers import CartOutSerializer  # Оставляем только output serializer
+# Serializers больше не нужны - используем Pydantic model_dump() напрямую
 from apps.cart.exceptions import (
     ProductNotFoundError,
     ProductNotAvailableError,
@@ -89,9 +89,8 @@ class CartDetailView(APIView):
             # Выполняем бизнес-логику
             cart_dto = get_cart.handle(dto)
             
-            # Возвращаем ответ через DRF output serializer
-            response_serializer = CartOutSerializer(cart_dto)
-            return Response(response_serializer.data)
+            # Возвращаем ответ напрямую через Pydantic model_dump()
+            return Response(cart_dto.model_dump())
             
         except ValidationError as e:
             return handle_validation_error(e)
@@ -167,8 +166,7 @@ class CartItemView(APIView):
             
             # Выполняем бизнес-логику
             cart = add_item_to_cart.handle(dto)
-            response_serializer = CartOutSerializer(cart)
-            return Response(response_serializer.data, status=status.HTTP_201_CREATED)
+            return Response(cart.model_dump(), status=status.HTTP_201_CREATED)
 
         except ValidationError as e:
             return handle_validation_error(e)
@@ -236,8 +234,7 @@ class CartItemView(APIView):
             
             # Выполняем бизнес-логику
             cart = update_item_qty.handle(dto)
-            response_serializer = CartOutSerializer(cart)
-            return Response(response_serializer.data)
+            return Response(cart.model_dump())
 
         except ValidationError as e:
             return handle_validation_error(e)
@@ -293,8 +290,7 @@ class CartItemView(APIView):
             
             # Выполняем бизнес-логику
             cart = remove_item_from_cart.handle(dto)
-            response_serializer = CartOutSerializer(cart)
-            return Response(response_serializer.data, status=status.HTTP_204_NO_CONTENT)
+            return Response(cart.model_dump(), status=status.HTTP_204_NO_CONTENT)
 
         except ValidationError as e:
             return handle_validation_error(e)
