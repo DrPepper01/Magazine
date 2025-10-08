@@ -64,7 +64,7 @@ class ProductAttribute(models.Model):  # Новая модель
 class Product(models.Model):
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, unique=True, blank=True)
-    sku = models.CharField(max_length=50, unique=True)  # Добавлено
+    sku = models.CharField(max_length=50, unique=True, default='')  # Добавлено
     barcode = models.CharField(max_length=100, null=True, blank=True)  # Добавлено
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name='products')
     brand = models.ForeignKey(Brand, on_delete=models.SET_NULL, null=True, blank=True, related_name='products')
