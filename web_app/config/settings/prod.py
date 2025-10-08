@@ -231,6 +231,36 @@ CSRF_COOKIE_SAMESITE = 'Lax'
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Kafka settings (optional for development)
+KAFKA_BOOTSTRAP_SERVERS = config('KAFKA_BOOTSTRAP_SERVERS', default=None)
+KAFKA_ENABLED = bool(KAFKA_BOOTSTRAP_SERVERS)
+
+# Kafka producer config
+KAFKA_PRODUCER_CONFIG = {
+    'acks': 'all',
+    'retries': 3,
+    'batch_size': 16384,
+    'linger_ms': 1,
+    'buffer_memory': 33554432,
+    'max_request_size': 1048576,
+    'compression_type': 'gzip',
+}
+
+# Kafka consumer config  
+KAFKA_CONSUMER_CONFIG = {
+    'group_id': 'calliope_consumers',
+    'auto_offset_reset': 'latest',
+    'enable_auto_commit': True,
+    'auto_commit_interval_ms': 1000,
+    'session_timeout_ms': 30000,
+    'heartbeat_interval_ms': 10000,
+}
+
+# Kafka topics
+KAFKA_TOPIC_ORDER_EVENTS = config('KAFKA_TOPIC_ORDER_EVENTS', default='order_events')
+KAFKA_TOPIC_PRODUCT_EVENTS = config('KAFKA_TOPIC_PRODUCT_EVENTS', default='product_events')
+KAFKA_TOPIC_USER_EVENTS = config('KAFKA_TOPIC_USER_EVENTS', default='user_events')
+
 # Logging configuration (JSON format for production)
 LOGGING = {
     'version': 1,
@@ -251,15 +281,10 @@ LOGGING = {
             'formatter': 'json',
             'stream': 'ext://sys.stdout',
         },
-        'file': {
-            'class': 'logging.FileHandler',
-            'filename': '/app/logs/django.log',
-            'formatter': 'json',
-        },
     },
     'root': {
         'level': config('LOG_LEVEL', default='INFO'),
-        'handlers': ['console'],
+        'handlers': ['console'], # <-- Оставляем только console
     },
     'loggers': {
         'django': {

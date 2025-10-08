@@ -4,26 +4,25 @@ Gunicorn configuration for production Django application.
 """
 import multiprocessing
 import os
-from decouple import config
 
 # Server socket
 bind = "0.0.0.0:8000"
 backlog = 2048
 
 # Worker processes
-workers = config('GUNICORN_WORKERS', default=multiprocessing.cpu_count() * 2 + 1, cast=int)
+workers = multiprocessing.cpu_count() * 2 + 1
 worker_class = "sync"
-worker_connections = config('GUNICORN_WORKER_CONNECTIONS', default=1000, cast=int)
-max_requests = config('GUNICORN_MAX_REQUESTS', default=1000, cast=int)
-max_requests_jitter = config('GUNICORN_MAX_REQUESTS_JITTER', default=100, cast=int)
-timeout = config('GUNICORN_TIMEOUT', default=30, cast=int)
-keepalive = config('GUNICORN_KEEPALIVE', default=5, cast=int)
+worker_connections = 1000
+max_requests = 1000
+max_requests_jitter = 100
+timeout = 30
+keepalive = 5
 
 # Restart workers after this many requests, with up to jitter additional requests
 preload_app = True
 
 # Logging
-loglevel = config('GUNICORN_LOG_LEVEL', default='info')
+loglevel = 'info'
 accesslog = '-'  # stdout
 errorlog = '-'   # stderr
 capture_output = True
@@ -42,8 +41,11 @@ group = None
 tmp_upload_dir = None
 
 # SSL (if needed)
-keyfile = config('SSL_KEYFILE', default=None)
-certfile = config('SSL_CERTFILE', default=None)
+# keyfile = config('SSL_KEYFILE', default=None)
+# certfile = config('SSL_CERTFILE', default=None)
+# SSL (отключено для локальной разработки)
+keyfile = None
+certfile = None
 
 # Worker process lifecycle
 def when_ready(server):
@@ -69,11 +71,11 @@ def worker_abort(worker):
 # Environment variables validation
 required_env_vars = [
     'SECRET_KEY',
-    'DB_NAME', 
-    'DB_USER',
+    'DB_NAME',
+    'DB_USER', 
     'DB_PASSWORD'
 ]
 
-missing_vars = [var for var in required_env_vars if not config(var, default=None)]
+missing_vars = [var for var in required_env_vars if not os.environ.get(var)]
 if missing_vars:
     raise RuntimeError(f"Missing required environment variables: {', '.join(missing_vars)}")

@@ -42,7 +42,8 @@ FROM python:3.13-slim as production
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/usr/local/bin:$PATH" \
-    DJANGO_SETTINGS_MODULE=config.settings.prod
+    DJANGO_SETTINGS_MODULE=config.settings.prod \
+    PYTHONPATH="${PYTHONPATH}:/app"
 
 # Install only runtime system dependencies
 RUN apt-get update && apt-get install -y \
@@ -69,8 +70,7 @@ WORKDIR /app
 # Copy application code
 COPY --chown=app:app . .
 
-# Collect static files (if needed)
-RUN python manage.py collectstatic --noinput --settings=config.settings.prod || true
+# Static files will be collected after container startup when DB is available
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
@@ -80,18 +80,4 @@ HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
 EXPOSE 8000
 
 # Use gunicorn for production server
-CMD ["gunicorn", \
-     "--config", "gunicorn.conf.py", \
-     "--bind", "0.0.0.0:8000", \
-     "--workers", "4", \
-     "--worker-class", "sync", \
-     "--worker-connections", "1000", \
-     "--max-requests", "1000", \
-     "--max-requests-jitter", "100", \
-     "--timeout", "30", \
-     "--keep-alive", "5", \
-     "--log-level", "info", \
-     "--access-logfile", "-", \
-     "--error-logfile", "-", \
-     "--capture-output", \
-     "config.wsgi:application"]
+CMD ["gunicorn", "--config", "gunicorn.conf.py", "config.wsgi:application"]

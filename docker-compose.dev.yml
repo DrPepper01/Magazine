@@ -1,0 +1,123 @@
+version: '3.8'
+
+services:
+  # Django application
+  web:
+    build:
+      context: ./web_app  # <--- ИСПРАВЛЕНО
+      dockerfile: Dockerfile
+    container_name: calliope_web_dev
+    command: python manage.py runserver 0.0.0.0:8000 
+    restart: unless-stopped
+    # env_file будет указан в команде, но можно оставить и здесь
+    env_file:
+      - .env.dev 
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.dev
+      - DEBUG=1
+      - RUNNING_IN_DOCKER=1 
+      - POSTGRES_HOST=db 
+      # Переменные из .env.dev файла
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - ./web_app:/app  
+    ports:
+      - "8000:8000"
+    networks:
+      - calliope_dev
+    depends_on:
+      - db
+      - redis
+
+  # PostgreSQL database
+  db:
+    image: postgres:15-alpine
+    container_name: calliope_db_dev
+    restart: unless-stopped
+    env_file:
+      - .env.dev
+    environment:
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432" # Изменил порт, чтобы не конфликтовать с другими проектами
+    networks:
+      - calliope_dev
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis cache
+  redis:
+    image: redis:7-alpine
+    container_name: calliope_redis_dev
+    restart: unless-stopped
+    command: redis-server --appendonly yes # <--- БЕЗ ПАРОЛЯ, как и нужно для .env.dev
+    volumes:
+      - redis_dev_data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - calliope_dev
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: calliope_zookeeper_dev
+    restart: unless-stopped
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - zookeeper_dev_data:/var/lib/zookeeper/data
+    networks:
+      - calliope_dev
+    profiles:
+      - kafka
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: calliope_kafka_dev
+    restart: unless-stopped
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 1
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka_dev_data:/var/lib/kafka/data
+    networks:
+      - calliope_dev
+    profiles:
+      - kafka
+
+networks:
+  calliope_dev:
+    driver: bridge
+
+volumes:
+  postgres_dev_data:
+  redis_dev_data:
+  zookeeper_dev_data:
+  kafka_dev_data:
