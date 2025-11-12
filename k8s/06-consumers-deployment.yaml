@@ -1,0 +1,53 @@
+# --- Deployment для Order Consumer ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-consumer-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: order-consumer
+  template:
+    metadata:
+      labels:
+        app: order-consumer
+    spec:
+      containers:
+        - name: order-consumer-container
+          image: your-dockerhub-username/calliope-backend:latest
+          # Переопределяем команду для запуска consumer'a
+          command: ["python", "manage.py", "run_order_consumer"]
+          envFrom:
+            - configMapRef:
+                name: calliope-config
+            - secretRef:
+                name: calliope-secrets
+      restartPolicy: Always
+
+---
+# --- Deployment для Catalog Consumer ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-consumer-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: catalog-consumer
+  template:
+    metadata:
+      labels:
+        app: catalog-consumer
+    spec:
+      containers:
+        - name: catalog-consumer-container
+          image: your-dockerhub-username/calliope-backend:latest
+          command: ["python", "manage.py", "run_catalog_consumer"]
+          envFrom:
+            - configMapRef:
+                name: calliope-config
+            - secretRef:
+                name: calliope-secrets
+      restartPolicy: Always

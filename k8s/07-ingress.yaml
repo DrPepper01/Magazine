@@ -1,0 +1,16 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: calliope-ingress
+spec:
+  rules:
+  - host: calliope.local # Локальный домен для доступа
+    http:
+      paths:
+      - path: / # Весь трафик
+        pathType: Prefix
+        backend:
+          service:
+            name: backend-service # Направляем на наш сервис
+            port:
+              number: 80 # на порт 80

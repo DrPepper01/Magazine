@@ -1,0 +1,23 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: django-migrations-job
+spec:
+  template:
+    spec:
+      containers:
+        - name: migration-container
+          # Используем тот же образ, что и для основного приложения!
+          image: your-dockerhub-username/calliope-backend:latest
+          # Команда, которая будет выполнена в контейнере
+          command: ["python", "manage.py", "migrate"]
+          envFrom:
+            # Загружаем переменные окружения из ConfigMap и Secret
+            - configMapRef:
+                name: calliope-config
+            - secretRef:
+                name: calliope-secrets
+      # Политика перезапуска: не перезапускать после успешного завершения,
+      # перезапускать при ошибке
+      restartPolicy: OnFailure
+  backoffLimit: 4 # Количество попыток перезапуска в случае ошибки

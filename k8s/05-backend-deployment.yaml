@@ -1,0 +1,53 @@
+# --- Deployment для Django Backend ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-deployment
+spec:
+  replicas: 2 # Запустим 2 экземпляра для демонстрации масштабирования
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend-container
+          image: your-dockerhub-username/calliope-backend:latest # TODO используем наш образ
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: calliope-config
+            - secretRef:
+                name: calliope-secrets
+          # Проверки работоспособности - критически важны для K8s
+          readinessProbe: # Готов ли под принимать трафик
+            httpGet:
+              path: /api/docs/ # Используем healthcheck-эндпоинт
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          livenessProbe: # Перезапуск пода если тот не запущен
+            httpGet:
+              path: /api/docs/
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+
+---
+# --- Service для Django Backend ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+spec:
+  selector:
+    app: backend
+  ports:
+    - protocol: TCP
+      port: 80 # Сервис будет слушать порт 80
+      targetPort: 8000 # и перенаправлять трафик на порт 8000 пода
+  type: ClusterIP

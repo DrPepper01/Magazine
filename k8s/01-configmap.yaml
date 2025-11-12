@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: calliope-config
+data:
+  # Настройки Django
+  DJANGO_SETTINGS_MODULE: "config.settings.prod"
+  
+  # Настройки базы данных (хост - это имя сервиса PostgreSQL в K8s)
+  POSTGRES_HOST: "postgres-service"
+  POSTGRES_PORT: "5432"
+  
+  # Настройки Kafka (предположим, Kafka работает вне кластера или по этому адресу)
+  # Если Kafka тоже в K8s, здесь будет имя ее сервиса, например, "kafka-service:9092"
+  KAFKA_BOOTSTRAP_SERVERS: "host.minikube.internal:9092" # Для доступа к Kafka на хост-машине из Minikube
+  
+  # Топики Kafka
+  KAFKA_TOPIC_ORDER_EVENTS: "calliope.order.events"
+  KAFKA_TOPIC_USER_EVENTS: "calliope.user.events"
+  KAFKA_TOPIC_CATALOG_EVENTS: "calliope.product.events"
